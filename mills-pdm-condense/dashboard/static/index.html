@@ -86,7 +86,7 @@ footer{padding:0 max(2vw,14px) 16px;color:var(--mute);font-size:12px}
   <div class="arrow"></div>
   <div class="stage"><small>Normalize transform (custom)</small><b id="c-n">0</b><small>unified bearing records</small></div>
   <div class="arrow"></div>
-  <div class="stage"><small>Alert utility · health ≥ 1.5× baseline</small><b id="c-al">0</b><small>alerts raised</small></div>
+  <div class="stage"><small>Alert transform · health &gt; 1.5× baseline</small><b id="c-al">0</b><small>alerts raised</small></div>
   <div class="arrow"></div>
   <div class="stage"><small>Output connector → this board</small><b id="c-rx">–</b><small>last record received</small></div>
 </section>
@@ -177,7 +177,13 @@ function render(s){
     f.innerHTML=s.alerts.slice(0,30).map(x=>{
       if(x.source==='state') return `<li><time>${plantTime(x.ts)}</time><span><span class="${x.state}">${x.state==='NO_SIGNAL'?'FAILED · no signal':x.state}</span> ${x.label}${x.health_ratio?` · ${x.health_ratio.toFixed(2)}× baseline`:''}</span></li>`;
       const p=x.payload||{}; const who=p.asset_label||p.asset_key||p.group||p.key||'';
-      return `<li><time>${plantTime(x.ts)}</time><span><span class="WARNING">Alert utility</span> ${who} <small class="legend">${JSON.stringify(p).slice(0,140)}</small></span></li>`;
+      if(p.alert==='bearing_health'){
+        const cls={raised:'WARNING',signal_lost:'CRITICAL'}[p.state]||'';
+        const what={raised:'Alert raised',cleared:'Alert cleared',signal_lost:'Alert closed · signal lost'}[p.state]||p.state;
+        const det=p.state==='raised'?`${p.field} ${(+p.value).toFixed(2)} &gt; ${p.threshold}`:(p.duration_h!=null?`open ${p.duration_h} h`:'');
+        return `<li><time>${plantTime(x.ts)}</time><span><span class="${cls}">${what}</span> ${who} <small class="legend">${det}</small></span></li>`;
+      }
+      return `<li><time>${plantTime(x.ts)}</time><span><span class="WARNING">Alert</span> ${who} <small class="legend">${JSON.stringify(p).slice(0,140)}</small></span></li>`;
     }).join('');
   }
   for(const k of ['A','B']){const r=s.raw['MILL-'+k]; if(r) $('raw-'+k).textContent=JSON.stringify(r.payload,null,1)}

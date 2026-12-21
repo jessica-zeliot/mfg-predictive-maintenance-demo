@@ -40,7 +40,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 PORT = int(env("PORT", default="8080"))
 TOKEN = env("INGEST_TOKEN", default="")
 BEARINGS_TOPIC = env("BEARINGS_TOPIC", default="mills.bearings")
-ALERTS_TOPIC = env("ALERTS_TOPIC", default="mills.alerts")
+ALERTS_TOPIC = env("ALERTS_TOPIC", default="mills.alerts")  # written by APP=alert
 CONFIG = {
     "seconds_per_plant_hour": float(env("REPLAY_SECONDS_PER_PLANT_HOUR", default="10")),
     "unplanned_outage_h": float(env("UNPLANNED_OUTAGE_H", default="36")),
@@ -98,10 +98,11 @@ def on_bearing(r):
 
 
 def on_alert(r):
-    # Alert utility output: format depends on the workspace, so keep it whole.
+    # From APP=alert (or a prebuilt Alert utility, whose format may differ).
     with lock:
-        S["counts"]["alerts"] += 1
-        S["alerts"].appendleft({"source": "alert_utility", "ts": S["plant_ts"],
+        if r.get("state", "raised") == "raised":
+            S["counts"]["alerts"] += 1
+        S["alerts"].appendleft({"source": "alert_utility", "ts": r.get("ts") or S["plant_ts"],
                                 "rx": int(time.time() * 1000), "payload": r})
 
 

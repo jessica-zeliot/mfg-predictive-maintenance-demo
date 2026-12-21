@@ -3,7 +3,7 @@
     "env_name": "APP",
     "variable_type": "String",
     "mandatory": true,
-    "about_variable": "replay, normalize or dashboard"
+    "about_variable": "replay, normalize, alert or dashboard"
   },
   {
     "env_name": "KAFKA_BROKERS",
@@ -40,14 +40,13 @@
     "env_name": "OUTPUT_TOPIC",
     "variable_type": "Output Topic",
     "mandatory": false,
-    "about_variable": "replay: mills.raw; normalize: mills.bearings"
+    "about_variable": "raw / bearings / alerts topic, by role"
   },
   {
     "env_name": "INPUT_TOPIC",
     "variable_type": "Input Topic",
     "mandatory": false,
-    "default_value": "mills.raw",
-    "about_variable": "normalize: raw topic(s), comma-separated"
+    "about_variable": "normalize: mills.raw; alert: mills.bearings"
   },
   {
     "env_name": "START_HOUR",
@@ -78,6 +77,34 @@
     "about_variable": "normalize: critical at this x baseline"
   },
   {
+    "env_name": "ALERT_GROUP_BY",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "asset_key",
+    "about_variable": "alert: field to group records by"
+  },
+  {
+    "env_name": "ALERT_FIELD",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "health_ratio",
+    "about_variable": "alert: field the rule checks"
+  },
+  {
+    "env_name": "ALERT_THRESHOLD",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "1.5",
+    "about_variable": "alert: raise when field is above this"
+  },
+  {
+    "env_name": "ALERT_DURATION_S",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "0",
+    "about_variable": "alert: seconds rule must hold; 0 = at once"
+  },
+  {
     "env_name": "BEARINGS_TOPIC",
     "variable_type": "String",
     "mandatory": false,
@@ -89,7 +116,7 @@
     "variable_type": "String",
     "mandatory": false,
     "default_value": "mills.alerts",
-    "about_variable": "dashboard: Alert utility output topic"
+    "about_variable": "dashboard: alert topic (from APP=alert)"
   },
   {
     "env_name": "REPLAY_SECONDS_PER_PLANT_HOUR",

@@ -12,9 +12,9 @@ replayed in compressed time (default 1 plant hour = 10 s, so the run from
 hour 90 to failure takes about 12 minutes, and then starts over).
 
 ```
-replay (input connector) ──► mills.raw ──► normalize (transform) ──► mills.bearings ─┬─► Alert utility ──► mills.alerts ─┐
-  Mill A: ent.vibration.v3, g, epoch ms                                                │                                  ├─► dashboard (output connector)
-  Mill B: historian tags, m/s², PST                                                    └──────────────────────────────────┘
+replay (input connector) ──► mills.raw ──► normalize (transform) ──► mills.bearings ─┬─► alert (transform) ──► mills.alerts ─┐
+  Mill A: ent.vibration.v3, g, epoch ms                                                │                                        ├─► dashboard (output connector)
+  Mill B: historian tags, m/s², PST                                                    └────────────────────────────────────────┘
 ```
 
 ## What the audience sees
@@ -64,12 +64,15 @@ otherwise). An ENV left empty falls back to its default.
 |---|---|---|
 | 1 | Input: Connectors → Custom → `mills-pdm-replay` | `APP=replay`, `OUTPUT_TOPIC=mills.raw` |
 | 2 | Transform: Add Transform → Custom → `mills-pdm-transform` | `APP=normalize`, `INPUT_TOPIC=mills.raw`, `OUTPUT_TOPIC=mills.bearings` |
-| 3 | Alert utility (prebuilt) | Input `mills.bearings`, Group By `asset_key`, rule `health_ratio > 1.5`, duration 0 s, output `mills.alerts` |
+| 3 | Transform: Add Transform → Custom → `mills-pdm-transform` again | `APP=alert`, `INPUT_TOPIC=mills.bearings`, `OUTPUT_TOPIC=mills.alerts` (rule defaults: group by `asset_key`, `health_ratio > 1.5`) |
 | 4 | Output: Connectors → Custom → `mills-pdm-dashboard` | `APP=dashboard` |
 
-Deploy the replay first so `mills.bearings` has records before you set up the
-Alert utility: it reads the topic to fill in the field list. Open the
-dashboard at the Ingress Path Condense shows for the output connector.
+The alert step is the same transform application as normalize, deployed a
+second time with `APP=alert`; no new application is needed. It raises an
+alert per bearing when the rule holds, clears it when the value drops back,
+and closes it as `signal_lost` when the bearing fails. Change the rule with
+`ALERT_FIELD`, `ALERT_THRESHOLD`, `ALERT_DURATION_S` and `ALERT_GROUP_BY`.
+Open the dashboard at the Ingress Path Condense shows for the output connector.
 
 The dashboard joins the stream live. To show the whole story, open it, then
 restart the replay deployment: the warning comes about 4.5 minutes in and
@@ -82,6 +85,7 @@ the failure about 12 minutes in.
 | `START_HOUR` | replay | 90 | plant hour to start from; 110 gets to the warning in under 1.5 minutes |
 | `SECONDS_PER_PLANT_HOUR` | replay | 10 | replay speed; set `REPLAY_SECONDS_PER_PLANT_HOUR` on the dashboard to match |
 | `WARN_RATIO`, `CRIT_RATIO` | normalize | 1.5, 2.5 | health thresholds, × the bearing's baseline |
+| `ALERT_THRESHOLD`, `ALERT_DURATION_S` | alert | 1.5, 0 | alert rule on `ALERT_FIELD` (`health_ratio`) |
 | `UNPLANNED_OUTAGE_H`, `PLANNED_SWAP_H` | dashboard | 36, 6 | assumptions behind the downtime-avoided estimate |
 
 The dashboard can also take records from a Condense HTTPS output connector
