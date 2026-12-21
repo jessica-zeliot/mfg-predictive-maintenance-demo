@@ -1,0 +1,122 @@
+[
+  {
+    "env_name": "APP",
+    "variable_type": "String",
+    "mandatory": true,
+    "about_variable": "replay, normalize or dashboard"
+  },
+  {
+    "env_name": "KAFKA_BROKERS",
+    "variable_type": "String",
+    "mandatory": true,
+    "default_value": "localhost:9092",
+    "about_variable": "Kafka brokers, host:port, comma-separated"
+  },
+  {
+    "env_name": "KAFKA_USERNAME",
+    "variable_type": "String",
+    "mandatory": true,
+    "about_variable": "Kafka SASL username"
+  },
+  {
+    "env_name": "KAFKA_PASSWORD",
+    "variable_type": "Password",
+    "mandatory": true,
+    "about_variable": "Kafka SASL password"
+  },
+  {
+    "env_name": "KAFKA_SECURITY_PROTOCOL",
+    "variable_type": "String",
+    "mandatory": false,
+    "about_variable": "Empty = SASL_PLAINTEXT"
+  },
+  {
+    "env_name": "KAFKA_SASL_MECHANISM",
+    "variable_type": "String",
+    "mandatory": false,
+    "about_variable": "Empty = SCRAM-SHA-512"
+  },
+  {
+    "env_name": "OUTPUT_TOPIC",
+    "variable_type": "Output Topic",
+    "mandatory": false,
+    "about_variable": "replay: mills.raw; normalize: mills.bearings"
+  },
+  {
+    "env_name": "INPUT_TOPIC",
+    "variable_type": "Input Topic",
+    "mandatory": false,
+    "default_value": "mills.raw",
+    "about_variable": "normalize: raw topic(s), comma-separated"
+  },
+  {
+    "env_name": "START_HOUR",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "90",
+    "about_variable": "replay: plant hour to start from"
+  },
+  {
+    "env_name": "SECONDS_PER_PLANT_HOUR",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "10",
+    "about_variable": "replay: wall seconds per plant hour"
+  },
+  {
+    "env_name": "WARN_RATIO",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "1.5",
+    "about_variable": "normalize: warning at this x baseline"
+  },
+  {
+    "env_name": "CRIT_RATIO",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "2.5",
+    "about_variable": "normalize: critical at this x baseline"
+  },
+  {
+    "env_name": "BEARINGS_TOPIC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "mills.bearings",
+    "about_variable": "dashboard: normalized bearing topic"
+  },
+  {
+    "env_name": "ALERTS_TOPIC",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "mills.alerts",
+    "about_variable": "dashboard: Alert utility output topic"
+  },
+  {
+    "env_name": "REPLAY_SECONDS_PER_PLANT_HOUR",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "10",
+    "about_variable": "dashboard: label; match the replay speed"
+  },
+  {
+    "env_name": "UNPLANNED_OUTAGE_H",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "36",
+    "about_variable": "dashboard: est. unplanned outage hours"
+  },
+  {
+    "env_name": "PLANNED_SWAP_H",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "6",
+    "about_variable": "dashboard: est. planned bearing swap hours"
+  },
+  {
+    "env_name": "PORT",
+    "variable_type": "String",
+    "mandatory": false,
+    "default_value": "8080",
+    "about_variable": "dashboard: HTTP port; match exposed port"
+  }
+]

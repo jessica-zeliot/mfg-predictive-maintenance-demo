@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Condense serves this page under a sub-path (the Ingress Path), sometimes
+// without a trailing slash. A base ending in "/" keeps relative URLs inside it.
+document.write('<base href="' + location.pathname.replace(/\/?$/, "/") + '">');
+</script>
+<title>Two-mill bearing health on Condense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a mill reliability engineer's wall screen; calm, exact, nothing decorative.
+   IDEA: two plants that speak different data dialects, one health view, one early warning.
+   PICTURE: eight bearing traces against their own baselines, with the failing one rising hours ahead.
+   COLOUR: night ground, mint for healthy, amber for warning, signal red for critical.
+   TYPE: Space Grotesk for figures and titles, Inter for text. */
+:root{--bg:#0b1418;--panel:#111e24;--line:#1f3139;--ink:#e8f1f3;--mute:#8aa1a8;--ok:#5ff0b0;--warn:#ffb547;--hot:#ff4d5e;--dead:#6c7c82}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,.big,.stage b,.brg b{font-family:"Space Grotesk",Inter,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(2vw,14px) 8px}
+h1{font-size:clamp(22px,2.3vw,30px);line-height:1.05;margin:0;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600;background:#3a2a10;color:#ffc35c}
+.badge i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+.badge.off{background:#2a1416;color:#ff8a95}
+@keyframes pulse{50%{opacity:.25}}
+.clock{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.clock b{color:var(--ink);font-weight:600}
+.pipe{display:flex;overflow-x:auto;padding:4px max(2vw,14px) 12px;align-items:stretch}
+.stack{flex:1.3 0 210px;display:grid;gap:6px}
+.stage{flex:1 0 150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.stage small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.stage b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.stack .stage b{display:inline;font-size:15px;margin-right:6px}.stack .stage small{display:inline}
+.arrow{flex:0 0 30px;align-self:center;height:4px;background:var(--line);overflow:hidden;border-radius:2px;position:relative}
+.arrow::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--ok),transparent);animation:flow 1.1s linear infinite}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 max(2vw,14px) 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.big{font-size:34px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mute);font-size:12.5px;display:block;line-height:1.35}
+.kpi.hero{border-color:#4a3a18}.kpi.hero .big{color:var(--warn)}
+.kpi.win{border-color:#1d4a3a}.kpi.win .big{color:var(--ok)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 360px;gap:12px;padding:0 max(2vw,14px) 16px}
+.mill h2{display:flex;justify-content:space-between;gap:8px;color:var(--ink);font-size:16px}
+.mill h2 span{color:var(--mute);font-weight:500;font-size:12.5px}
+.fmt{font-size:12px;color:var(--mute);margin:-4px 0 10px}
+.brg{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.brg b{font-size:15px;font-weight:600;display:block}
+.brg small{color:var(--mute);font-size:12px;display:block;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;margin-top:2px;background:#13342a;color:var(--ok)}
+.chip.WARNING{background:#3a2a10;color:var(--warn)}.chip.CRITICAL{background:#3a1418;color:var(--hot)}
+.chip.NO_SIGNAL{background:#222c30;color:#b9c4c8}.chip.LEARNING{background:#18272d;color:var(--mute)}
+canvas{width:100%;height:58px;display:block}
+.side{display:flex;flex-direction:column;gap:12px}
+pre{margin:0;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;color:#cfe0e4;background:#0c171b;border-radius:8px;padding:8px;max-height:150px;overflow:auto}
+.rawlbl{font-size:12px;color:var(--mute);margin:8px 0 4px}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;max-height:330px;overflow:auto}
+.feed li{padding:6px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}
+.feed .WARNING{color:var(--warn);font-weight:600}.feed .CRITICAL,.feed .NO_SIGNAL{color:var(--hot);font-weight:600}
+.empty{color:var(--mute);font-size:13px}
+.legend{font-size:12px;color:var(--mute)}
+footer{padding:0 max(2vw,14px) 16px;color:var(--mute);font-size:12px}
+@media(max-width:1250px){main{grid-template-columns:1fr 1fr}.side{grid-column:1/3}}
+@media(max-width:800px){main{grid-template-columns:1fr}.side{grid-column:auto}.kpis{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.arrow::after,.badge i{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bearing health across two mills, live through Condense</h1>
+  <span class="badge" id="src"><i></i><span>Waiting for data…</span></span>
+  <span class="clock" id="clock"></span>
+</header>
+
+<section class="pipe" aria-label="Pipeline">
+  <div class="stack">
+    <div class="stage"><b id="c-a">0</b><small>Mill A · enterprise schema, g, epoch ms</small></div>
+    <div class="stage"><b id="c-b">0</b><small>Mill B · historian tags, m/s², PST</small></div>
+  </div>
+  <div class="arrow"></div>
+  <div class="stage"><small>Normalize transform (custom)</small><b id="c-n">0</b><small>unified bearing records</small></div>
+  <div class="arrow"></div>
+  <div class="stage"><small>Alert utility · health ≥ 1.5× baseline</small><b id="c-al">0</b><small>alerts raised</small></div>
+  <div class="arrow"></div>
+  <div class="stage"><small>Output connector → this board</small><b id="c-rx">–</b><small>last record received</small></div>
+</section>
+
+<section class="kpis">
+  <div class="card kpi"><div class="big" id="k-mon">0</div><small>bearings monitored across 2 mills, one schema</small></div>
+  <div class="card kpi"><div class="big" id="k-act">0</div><small>bearings in warning or critical now</small></div>
+  <div class="card kpi hero"><div class="big" id="k-lead">–</div><small id="k-lead-s">warning lead time: from first alert to failure</small></div>
+  <div class="card kpi win"><div class="big" id="k-avoid">–</div><small id="k-avoid-s">unplanned downtime avoided (estimate)</small></div>
+</section>
+
+<main>
+  <section class="card mill" id="mill-A"><h2>Mill A <span>Enterprise standard site · PM2 dryer</span></h2><div class="fmt">Native feed: ent.vibration.v3 · acceleration in g · UTC epoch ms</div><div class="rows"></div></section>
+  <section class="card mill" id="mill-B"><h2>Mill B <span>Washington mill (newly acquired) · PM5 dryer</span></h2><div class="fmt">Native feed: legacy historian tags · acceleration in m/s² · local Pacific time</div><div class="rows"></div></section>
+  <aside class="side">
+    <div class="card"><h2>Alerts</h2><ul class="feed" id="feed"><li class="empty">No alerts yet. Every bearing is within 1.5× of its own baseline.</li></ul></div>
+    <div class="card"><h2>Two formats in, one schema out</h2>
+      <div class="rawlbl">Mill A, as sent</div><pre id="raw-A">–</pre>
+      <div class="rawlbl">Mill B, as sent</div><pre id="raw-B">–</pre>
+      <div class="rawlbl">After the Normalize transform</div><pre id="norm">–</pre>
+    </div>
+  </aside>
+</main>
+<footer>Trace: health ratio = vibration RMS ÷ the bearing's own learned baseline, lowest value over the last plant hour. Dashed lines at 1.5× (warning) and 2.5× (critical).
+Data: NASA IMS bearing run-to-failure dataset (University of Cincinnati Center for Intelligent Maintenance Systems), replayed in compressed time. Mill A replays test 1 (healthy period), Mill B replays test 2 (bearing 1 outer-race failure). Site names and tags are illustrative.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmtH=h=>h==null?'–':(h<10?h.toFixed(1):Math.round(h))+' h';
+const plantTime=ts=>ts?new Date(ts).toLocaleString('en-US',{timeZone:'America/Los_Angeles',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+const COL={OK:'#5ff0b0',WARNING:'#ffb547',CRITICAL:'#ff4d5e',NO_SIGNAL:'#6c7c82',LEARNING:'#8aa1a8'};
+const rows={};
+function row(site,key,a){
+  if(rows[key]) return rows[key];
+  const el=document.createElement('div'); el.className='brg';
+  el.innerHTML=`<div><b></b><small class="v"></small><span class="chip"></span></div><canvas></canvas>`;
+  const host=$('mill-'+(site==='MILL-A'?'A':'B')).querySelector('.rows');
+  const kids=[...host.children]; kids.push(el); kids.sort((x,y)=>x.dataset.b-y.dataset.b);
+  el.dataset.b=a.bearing; host.appendChild(el); [...host.children].sort((x,y)=>x.dataset.b-y.dataset.b).forEach(c=>host.appendChild(c));
+  return rows[key]=el;
+}
+function draw(cv,hist,st){
+  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const pts=hist.filter(p=>p[1]>0); const maxY=Math.max(3,...pts.map(p=>p[1]))*1.05;
+  const y=v=>h-2-(v/maxY)*(h-4);
+  g.setLineDash([3,4]); g.lineWidth=1;
+  [[1.5,'#ffb54788'],[2.5,'#ff4d5e88']].forEach(([v,c])=>{g.strokeStyle=c;g.beginPath();g.moveTo(0,y(v));g.lineTo(w,y(v));g.stroke()});
+  g.setLineDash([]); if(pts.length<2) return;
+  const t0=hist[0][0],t1=Math.max(hist[hist.length-1][0],t0+3600e3*24);
+  const x=t=>(t-t0)/(t1-t0)*w;
+  g.strokeStyle=COL[st]||COL.OK; g.lineWidth=1.8; g.beginPath();
+  pts.forEach((p,i)=>i?g.lineTo(x(p[0]),y(p[1])):g.moveTo(x(p[0]),y(p[1]))); g.stroke();
+}
+function render(s){
+  const live=s.last_rx && (s.now-s.last_rx)<20;
+  const b=$('src'); b.className='badge'+(live?'':' off');
+  b.querySelector('span').textContent=live?`REPLAY: NASA IMS run-to-failure data · 1 plant hour = ${s.config.seconds_per_plant_hour} s`:(s.last_rx?'Feed paused':'Waiting for data…');
+  $('clock').innerHTML=s.plant_ts?`Plant time <b>${plantTime(s.plant_ts)}</b> PT`:'';
+  const bs=s.counts.by_site||{}; $('c-a').textContent=(bs['MILL-A']||0).toLocaleString(); $('c-b').textContent=(bs['MILL-B']||0).toLocaleString();
+  $('c-n').textContent=s.counts.records.toLocaleString();
+  const alertCount=s.counts.alerts||s.alerts.filter(a=>a.source==='state').length; $('c-al').textContent=alertCount;
+  $('c-rx').textContent=s.last_rx?Math.max(0,Math.round(s.now-s.last_rx))+' s ago':'–';
+  const A=Object.entries(s.assets);
+  $('k-mon').textContent=A.length;
+  $('k-act').textContent=A.filter(([,a])=>a.state==='WARNING'||a.state==='CRITICAL').length;
+  // Lead time: the earliest-warned bearing, until it fails (or until now).
+  const fw=Object.entries(s.first_warning).sort((x,y)=>x[1]-y[1])[0];
+  if(fw){
+    const [key,t]=fw, fail=s.failure[key];
+    const h=((fail||s.plant_ts)-t)/3600e3, label=(s.assets[key]||{}).asset_label||key;
+    $('k-lead').textContent=fmtH(h);
+    $('k-lead-s').textContent=fail?`warning came this long before ${label} failed`:`since ${label} first crossed 1.5× baseline; still running`;
+    const c=s.config, avoided=Math.max(0,c.unplanned_outage_h-c.planned_swap_h);
+    $('k-avoid').textContent=h>=c.planned_swap_h?fmtH(avoided):'–';
+    $('k-avoid-s').textContent=`unplanned downtime avoided (estimate: ${c.unplanned_outage_h} h unplanned outage vs ${c.planned_swap_h} h planned swap)`;
+  } else {$('k-lead').textContent='–';$('k-avoid').textContent='–'}
+  for(const [key,a] of A){
+    const el=row(a.site,key,a);
+    el.querySelector('b').textContent='Bearing '+a.bearing;
+    el.querySelector('.v').textContent=(a.health_ratio?a.health_ratio.toFixed(2)+'× · ':'')+a.rms_g.toFixed(3)+' g RMS';
+    const c=el.querySelector('.chip'); c.className='chip '+a.state; c.textContent={NO_SIGNAL:'NO SIGNAL · DOWN',LEARNING:'LEARNING BASELINE'}[a.state]||a.state;
+    draw(el.querySelector('canvas'),s.history[key]||[],a.state);
+  }
+  const f=$('feed');
+  if(s.alerts.length){
+    f.innerHTML=s.alerts.slice(0,30).map(x=>{
+      if(x.source==='state') return `<li><time>${plantTime(x.ts)}</time><span><span class="${x.state}">${x.state==='NO_SIGNAL'?'FAILED · no signal':x.state}</span> ${x.label}${x.health_ratio?` · ${x.health_ratio.toFixed(2)}× baseline`:''}</span></li>`;
+      const p=x.payload||{}; const who=p.asset_label||p.asset_key||p.group||p.key||'';
+      return `<li><time>${plantTime(x.ts)}</time><span><span class="WARNING">Alert utility</span> ${who} <small class="legend">${JSON.stringify(p).slice(0,140)}</small></span></li>`;
+    }).join('');
+  }
+  for(const k of ['A','B']){const r=s.raw['MILL-'+k]; if(r) $('raw-'+k).textContent=JSON.stringify(r.payload,null,1)}
+  const n=A.find(([,a])=>a.site==='MILL-B'); if(n){const {history,...o}=n[1]; $('norm').textContent=JSON.stringify(o,null,1)}
+}
+function connect(){
+  const es=new EventSource('events'); es.onmessage=e=>render(JSON.parse(e.data));
+  es.onerror=()=>{es.close();setTimeout(connect,2000)};
+}
+connect();
+</script>
+</body>
+</html>
